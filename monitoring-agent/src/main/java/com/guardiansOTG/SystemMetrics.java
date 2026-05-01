@@ -1,4 +1,4 @@
-package agent;
+package com.guardiansOTG;
 import java.time.Instant;
 
 public class SystemMetrics {
@@ -8,13 +8,14 @@ public class SystemMetrics {
     private long totalDisk;
     private long freeDisk;
     private Instant timestamp;
+    private int idAgent;
 
     public void toCsv(){}
 
     public String toJson(){
         return String.format(
-            "{\"cpuUsage\":%.2f, \"freeMemory\":%d, \"freeDisk\":%d, \"timestamp\":\"%s\"}",
-            cpuUsage, freeMemory, freeDisk, timestamp.toString()
+            "{\"idAgent\":%d, \"cpuUsage\":%.2f, \"freeMemory\":%d, \"freeDisk\":%d, \"timestamp\":\"%s\"}",
+            idAgent, cpuUsage, freeMemory, freeDisk, timestamp.toString()
         );
     }
 
@@ -40,6 +41,13 @@ public class SystemMetrics {
 
     public Instant getTimestamp() {
         return timestamp;
+    }
+    public int getIdAgent() {
+         return idAgent; 
+    }
+
+    public void setIdAgent(int idAgent) {
+         this.idAgent = idAgent; 
     }
 
     public void setCpuUsage(double cpuUsage) {

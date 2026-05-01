@@ -1,4 +1,4 @@
-package agent;
+package com.guardiansOTG;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.util.concurrent.Executors;
@@ -35,6 +35,12 @@ public class Agent {
         this.alertManager = new Alert(ipServer, tcpPort);
     }
 
+    public Agent(int idAgent, String nameAgent) {
+        this.idAgent = idAgent;
+        this.nameAgent = nameAgent;
+        this.state = "NON-REGISTERED"; 
+    }
+
     public void start(){
 
         this.state = "RUNNING";
@@ -45,6 +51,8 @@ public class Agent {
         Runnable task = () -> {
             try {
                 SystemMetrics metrics = collector.collectMetrics();
+                metrics.setIdAgent(this.idAgent);
+
                 udpSender.sendMetricsUDP(metrics);
                 alertManager.sendMetricsTCP(metrics);
 
