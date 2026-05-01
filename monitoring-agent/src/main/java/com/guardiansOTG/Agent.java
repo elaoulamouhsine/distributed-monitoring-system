@@ -1,123 +1,40 @@
-package agent;
-import java.net.DatagramSocket;
-import java.net.InetAddress;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+package com.guardiansOTG;
 
+import java.net.InetAddress;
 
 public class Agent {
-
-    private int idAgent;
+    private String idAgent;
     private String nameAgent;
-    private InetAddress ipAgent;
-    private int portAgent;
-    private String state;
+    private InetAddress ipAgent; 
 
-
-    private MetricsCollector collector;
-    private MetricsSenderUDP udpSender;
-    private Alert alertManager;
-    private ScheduledExecutorService scheduler;
-
-    public Agent(int idAgent, String nameAgent, String serverIp, int udpPort, int tcpPort) throws Exception {
-        this.idAgent = idAgent;
-        this.nameAgent = nameAgent;
-        this.ipAgent = InetAddress.getLocalHost();
-        this.state = "INITIALIZED";
-
-        this.collector = new MetricsCollector();
-
-        InetAddress ipServer = InetAddress.getByName(serverIp);
-        DatagramSocket socket = new DatagramSocket();
-
-        this.udpSender = new MetricsSenderUDP(socket, ipServer, udpPort);
-        this.alertManager = new Alert(ipServer, tcpPort);
-    }
-
-    public void start(){
-
-        this.state = "RUNNING";
-        System.out.println("Démarrage de l'agent " + nameAgent + " (" + idAgent + ")...");
-        
-        scheduler = Executors.newScheduledThreadPool(1);
-
-        Runnable task = () -> {
-            try {
-                SystemMetrics metrics = collector.collectMetrics();
-                udpSender.sendMetricsUDP(metrics);
-                alertManager.sendMetricsTCP(metrics);
-
-            } catch (Exception e) {
-                System.err.println("Erreur critique dans la boucle de l'agent : " + e.getMessage());
-            }
-        };
-        scheduler.scheduleAtFixedRate(task, 0, 3, TimeUnit.SECONDS);
-    }
-
-    public void stop(){
-        if (scheduler != null && !scheduler.isShutdown()) {
-            scheduler.shutdown();
-            this.state = "STOPPED";
-            System.out.println("Agent " + idAgent + " arrêté proprement.");
-        }
-    }
-
-    public void configure(){}
-
-    public int getIdAgent(){
-        return this.idAgent;
-    }
-
-    public String getNameAgent(){
-        return this.nameAgent;
-    }
-
-    public InetAddress getIpAddress(){
-        return this.ipAgent;
-    }
-
-    public int getPortAgent(){
-        return this.portAgent;
-    }
-
-    public String getState(){
-        return this.state;
-    }
-
-    public void setIdAgent(int id){
+    public Agent(String id, String name) {
         this.idAgent = id;
-    }
-
-    public void setNameAgent(String name){
         this.nameAgent = name;
-    }
-
-    public void setIpAddress(InetAddress address){
-        this.ipAgent = address;
-    }
-
-    public void setPortAgent(int port){
-        this.portAgent = port;
-    }
-
-    public void setState(String state){
-        this.state = state;
-    }
-
-
-    public static void main(String[] args){
-
         try {
-            Agent agent = new Agent(123, "PC-Dev-Local", "127.0.0.1", 9999, 8888);
-            agent.start();
-            
-            
+            this.ipAgent = InetAddress.getLocalHost();
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Impossible de récupérer l'IP locale.");
         }
+    }
 
-        
-    
-}
+    public void start(String serverIpStr, int udpPort, int tcpPort) {
+        try {
+            InetAddress serverIp = InetAddress.getByName(serverIpStr);
+
+            MetricsCollector collector = new MetricsCollector();
+            Alert alertSystem = new Alert(serverIp, tcpPort);
+
+            MetricsSenderUDP sender = new MetricsSenderUDP(serverIp, udpPort, collector, alertSystem);
+            
+            sender.run(); 
+
+        } catch (Exception e) {
+            System.err.println("Erreur de configuration de l'Agent : " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        Agent monAgent = new Agent("Agent-01", "PC-Production");
+        monAgent.start("127.0.0.1", 9999, 8888); 
+    }
 }

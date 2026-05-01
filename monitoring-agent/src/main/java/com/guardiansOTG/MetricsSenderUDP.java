@@ -1,33 +1,53 @@
-package agent;
+package com.guardiansOTG;
+
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 
-public class MetricsSenderUDP {
-    private DatagramSocket datagramSocket;
+public class MetricsSenderUDP implements Runnable {
+    
     private InetAddress ipServer;
     private int portServer;
+    private MetricsCollector collector;
+    private Alert alertSystem;
+    private DatagramSocket socket;
+    private boolean running;
 
-    public MetricsSenderUDP(DatagramSocket datagramSocket, InetAddress ipServer, int portServer){
-        this.datagramSocket = datagramSocket;
+    public MetricsSenderUDP(InetAddress ipServer, int portServer, MetricsCollector collector, Alert alertSystem) {
         this.ipServer = ipServer;
         this.portServer = portServer;
-    }
-
-    public void sendMetricsUDP(SystemMetrics metrics){
-        try{
-            String jsonMetrics = metrics.toJson();
-            byte[] buffer = jsonMetrics.getBytes();
-
-            DatagramPacket paquet = new DatagramPacket(buffer, buffer.length, ipServer, portServer);
-
-            datagramSocket.send(paquet);
-        } catch(Exception e){
-            System.err.println("Erreur d'envoi UDP : " + e.getMessage());
+        this.collector = collector;
+        this.alertSystem = alertSystem;
+        this.running = true;
+        
+        try {
+            this.socket = new DatagramSocket();
+        } catch (Exception e) {
+            System.err.println("Erreur création Socket UDP : " + e.getMessage());
         }
-        
-        
-
     }
-    
+
+    @Override
+    public void run() {
+        System.out.println("Agent démarré. Envoi UDP en cours vers " + ipServer.getHostAddress() + ":" + portServer);
+        
+        while (running && socket != null) {
+            try {
+                SystemMetrics metrics = collector.collectMetrics();
+                String jsonData = metrics.toJson();
+                byte[] buffer = jsonData.getBytes();
+                DatagramPacket packet = new DatagramPacket(buffer, buffer.length, ipServer, portServer);
+
+                socket.send(packet);
+                System.out.println("Envoi UDP : " + jsonData);
+                
+                alertSystem.sendMetricsTCP(metrics);
+
+                Thread.sleep(3000);
+                
+            } catch (Exception e) {
+                System.err.println("Erreur lors du cycle de l'agent : " + e.getMessage());
+            }
+        }
+    }
 }
