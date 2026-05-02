@@ -12,8 +12,10 @@ public class MetricsSenderUDP implements Runnable {
     private Alert alertSystem;
     private DatagramSocket socket;
     private boolean running;
+    private int idAgent;
 
-    public MetricsSenderUDP(InetAddress ipServer, int portServer, MetricsCollector collector, Alert alertSystem) {
+    public MetricsSenderUDP( int idAgent, InetAddress ipServer, int portServer, MetricsCollector collector, Alert alertSystem) {
+        this.idAgent = idAgent;
         this.ipServer = ipServer;
         this.portServer = portServer;
         this.collector = collector;
@@ -34,6 +36,7 @@ public class MetricsSenderUDP implements Runnable {
         while (running && socket != null) {
             try {
                 SystemMetrics metrics = collector.collectMetrics();
+                metrics.setIdAgent(this.idAgent);
                 String jsonData = metrics.toJson();
                 byte[] buffer = jsonData.getBytes();
                 DatagramPacket packet = new DatagramPacket(buffer, buffer.length, ipServer, portServer);

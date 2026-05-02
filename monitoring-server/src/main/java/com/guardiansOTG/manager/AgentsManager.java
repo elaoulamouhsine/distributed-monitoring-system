@@ -49,6 +49,12 @@ public class AgentsManager {
             registerAgent(newAgent);
             }
         this.history.get(idAgent).addMetric(metric);
+        long ramMo = metric.getFreeMemory() / (1024 * 1024);
+        long diskMo = metric.getFreeDisk() / (1024 * 1024);
+        double cpuUsage = metric.getCpuUsage() * 100; 
+
+        System.out.println(String.format("📊 [Agent %d] Received metrics : CPU: %.2f%% | RAM Libre: %d Mo | Disque Libre: %d Mo", 
+                           idAgent, cpuUsage, ramMo, diskMo));
     }
 
     public synchronized MetricsHistory getAgentMetricsHistory(int idAgent) {
