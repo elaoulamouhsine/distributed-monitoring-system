@@ -22,8 +22,8 @@ public class TCPHandler implements Runnable {
     public void run() {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()))) {            
             String message = in.readLine();
-            if (message != null && message.startsWith("ALERTE : ")) {
-                String jsonPart = message.substring("ALERTE : ".length()).trim();                
+            if (message != null && message.startsWith("ALERTE CRITIQUE : ")) {
+                String jsonPart = message.substring("ALERTE CRITIQUE : ".length()).trim();                
                 processAlertData(jsonPart);
             }
 
