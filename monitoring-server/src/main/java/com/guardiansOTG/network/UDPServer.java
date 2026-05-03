@@ -1,10 +1,11 @@
 package com.guardiansOTG.network;
 
-import com.guardiansOTG.manager.AgentsManager;
-import com.guardiansOTG.SystemMetrics;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.time.Instant;
+
+import com.guardiansOTG.SystemMetrics;
+import com.guardiansOTG.manager.AgentsManager;
 
 public class UDPServer implements Runnable {
 
@@ -25,22 +26,30 @@ public class UDPServer implements Runnable {
             String[] pairs = cleanData.split(","); 
             SystemMetrics metrics = new SystemMetrics();
             int idAgent = -1;
+
             for (String pair : pairs) {
                 int separator = pair.indexOf(':'); 
                 if (separator == -1) continue;
 
                 String key = pair.substring(0, separator);
                 String value = pair.substring(separator + 1);
+
                 switch (key) {
                     case "idAgent":
                         idAgent = Integer.parseInt(value);
                         metrics.setIdAgent(idAgent);
                         break;
                     case "cpuUsage":
-                        metrics.setCpuUsage(Double.parseDouble(value.replace(",", ".")));
+                        metrics.setCpuUsage(Double.parseDouble(value));
+                        break;
+                    case "totalMemory": // ADDED
+                        metrics.setTotalMemory(Long.parseLong(value));
                         break;
                     case "freeMemory":
                         metrics.setFreeMemory(Long.parseLong(value));
+                        break;
+                    case "totalDisk": // ADDED
+                        metrics.setTotalDisk(Long.parseLong(value));
                         break;
                     case "freeDisk":
                         metrics.setFreeDisk(Long.parseLong(value));
@@ -54,9 +63,8 @@ public class UDPServer implements Runnable {
             if (this.manager != null && idAgent != -1) {
                 this.manager.updateMetrics(idAgent, metrics);
             }
-
         } catch (Exception e) {
-            System.err.println("[UDP Server] Incorrect data format " + dataStr);
+            System.err.println("[UDP Server] Error parsing: " + e.getMessage());
         }
     }
 

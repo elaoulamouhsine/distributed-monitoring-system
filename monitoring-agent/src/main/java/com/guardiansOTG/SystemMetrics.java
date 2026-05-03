@@ -1,6 +1,5 @@
 package com.guardiansOTG;
 import java.time.Instant;
-import java.util.Locale;
 
 public class SystemMetrics {
     private double cpuUsage;
@@ -13,12 +12,18 @@ public class SystemMetrics {
 
     public void toCsv(){}
 
-    public String toJson(){
-        return String.format(Locale.US,
-            "{\"idAgent\":%d, \"cpuUsage\":%.2f, \"freeMemory\":%d, \"freeDisk\":%d, \"timestamp\":\"%s\"}",
-            idAgent, cpuUsage, freeMemory, freeDisk, timestamp.toString()
-        );
-    }
+    public String toJson() {
+    return String.format(
+        "{\"idAgent\":%d, \"cpuUsage\":%.2f, \"totalMemory\":%d, \"freeMemory\":%d, \"totalDisk\":%d, \"freeDisk\":%d, \"timestamp\":\"%s\"}",
+        idAgent,
+        cpuUsage,
+        totalMemory,
+        freeMemory,
+        totalDisk,
+        freeDisk,
+        timestamp.toString()
+    );
+}
 
     public double getCpuUsage() {
         return cpuUsage;

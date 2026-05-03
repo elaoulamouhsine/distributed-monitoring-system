@@ -170,24 +170,32 @@ public class APIServer {
         }
 
         StringBuilder json = new StringBuilder("[");
-        
-        if (agentId != -1) {
-            MetricsHistory history = manager.getAgentMetricsHistory(agentId);
-            if (history != null) {
-                List<SystemMetrics> metrics = history.getFullHistory();
-                for (int i = 0; i < metrics.size(); i++) {
-                    SystemMetrics metric = metrics.get(i);
-                    json.append("{")
-                        .append("\"timestamp\":\"").append(metric.getTimestamp()).append("\",")
-                        .append("\"cpuUsage\":").append(String.format("%.2f", metric.getCpuUsage())).append(",")
-                        .append("\"freeMemory\":").append(metric.getFreeMemory()).append(",")
-                        .append("\"freeDisk\":").append(metric.getFreeDisk())
-                        .append("}");
-                    if (i < metrics.size() - 1) json.append(",");
-                }
+    
+    if (agentId != -1) {
+        MetricsHistory history = manager.getAgentMetricsHistory(agentId);
+        if (history != null) {
+            List<SystemMetrics> metrics = history.getFullHistory();
+            for (int i = 0; i < metrics.size(); i++) {
+                SystemMetrics metric = metrics.get(i);
+                
+                // IMPORTANT: Use Locale.US to prevent String.format from outputting commas (e.g., 0,31) 
+                // which breaks JSON formatting.
+                String cpuStr = String.format(java.util.Locale.US, "%.2f", metric.getCpuUsage());
+                
+                json.append("{")
+                    .append("\"timestamp\":\"").append(metric.getTimestamp()).append("\",")
+                    .append("\"cpuUsage\":").append(cpuStr).append(",")
+                    .append("\"totalMemory\":").append(metric.getTotalMemory()).append(",")
+                    .append("\"freeMemory\":").append(metric.getFreeMemory()).append(",")
+                    .append("\"totalDisk\":").append(metric.getTotalDisk()).append(",")
+                    .append("\"freeDisk\":").append(metric.getFreeDisk())
+                    .append("}");
+                    
+                if (i < metrics.size() - 1) json.append(",");
             }
         }
-        json.append("]");
+    }
+    json.append("]");
 
         byte[] response = json.toString().getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(200, response.length);

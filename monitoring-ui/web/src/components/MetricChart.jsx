@@ -1,7 +1,9 @@
 // src/components/MetricChart.jsx
 import React, { useState, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, Tooltip,
-         Legend, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { 
+    LineChart, Line, XAxis, YAxis, Tooltip,
+    Legend, CartesianGrid, ResponsiveContainer 
+} from 'recharts';
 import { fetchHistory } from '../services/api';
 
 export default function MetricChart({ agentId }) {
@@ -9,26 +11,47 @@ export default function MetricChart({ agentId }) {
 
     useEffect(() => {
         if (!agentId) return;
-        loadData();
-        const interval = setInterval(loadData, 5000);
-        return () => clearInterval(interval);
-    }, [agentId]);
 
-    async function loadData() {
-        try {
-            const history = await fetchHistory(agentId);
-            const recent = history.slice(-50).map(m => ({
-                time: new Date(m.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
-                cpu: parseFloat(m.cpuUsage.toFixed(1)),
-                // Assuming your metrics object has these values or logic
-                memory: m.freeMemory ? parseFloat(((16000 - m.freeMemory) / 16000 * 100).toFixed(1)) : 0,
-                disk: m.freeDisk ? parseFloat(((100000 - m.freeDisk) / 100000 * 100).toFixed(1)) : 0,
-            }));
-            setData(recent);
-        } catch (err) {
-            console.error('ERROR_LOADING_HISTORY:', err);
+        // Move loadData INSIDE the useEffect to avoid dependency issues
+        async function loadData() {
+            try {
+                const history = await fetchHistory(agentId);
+                const recent = history.slice(-50).map(m => {
+                    
+                    // Calculate RAM %
+                    let ramPct = 0;
+                    if (m.totalMemory > 0 && m.totalMemory >= m.freeMemory) {
+                        ramPct = ((m.totalMemory - m.freeMemory) / m.totalMemory) * 100;
+                    }
+
+                    // Calculate Disk %
+                    let diskPct = 0;
+                    if (m.totalDisk > 0 && m.totalDisk >= m.freeDisk) {
+                        diskPct = ((m.totalDisk - m.freeDisk) / m.totalDisk) * 100;
+                    }
+                    const rawCpu = parseFloat(m.cpuUsage) || 0;
+                    return {
+                        time: new Date(m.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                        cpu: parseFloat((rawCpu * 100).toFixed(1)),
+                        memory: parseFloat(ramPct.toFixed(1)),
+                        disk: parseFloat(diskPct.toFixed(1)),
+                    };
+                });
+                setData(recent);
+            } catch (err) {
+                console.error('ERROR_LOADING_HISTORY:', err);
+            }
         }
-    }
+
+        // Initial load
+        loadData();
+        
+        // Polling interval
+        const interval = setInterval(loadData, 5000);
+        
+        // Cleanup interval on unmount or agentId change
+        return () => clearInterval(interval);
+    }, [agentId]); // Depend on agentId so it resets if you switch agents
 
     return (
         <div className="window">
@@ -56,8 +79,14 @@ export default function MetricChart({ agentId }) {
                         <Legend wrapperStyle={{ paddingTop: '10px', fontSize: '10px', fontWeight: 'bold' }} />
                         
                         {/* Using sharp steps instead of monotone curves for that retro feel */}
-                        <Line type='stepAfter' dataKey='cpu'
-                              stroke='#000' strokeWidth={2} name='CPU_UTIL' dot={false} />
+                        <Line 
+                            type='stepAfter' 
+                            dataKey='cpu'
+                            stroke='#444'       /* Slightly lighter than pure black */
+                            strokeWidth={3}     /* Thicker line */
+                            name='CPU_UTIL' 
+                            dot={false} 
+                        />
                         <Line type='stepAfter' dataKey='memory'
                               stroke='#808080' strokeWidth={2} strokeDasharray="5 5" name='MEM_UTIL' dot={false} />
                         <Line type='stepAfter' dataKey='disk'

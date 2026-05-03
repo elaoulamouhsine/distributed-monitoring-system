@@ -23,7 +23,7 @@
     <!-- Dependency on monitoring-common for shared classes -->
     <dependency>
         <groupId>com.guardiansOTG</groupId>
-        <artifactId>monitoring-common</artifactId>
+        <artifactId>monitoring-agent</artifactId>
         <version>1.0-SNAPSHOT</version>
     </dependency>
 

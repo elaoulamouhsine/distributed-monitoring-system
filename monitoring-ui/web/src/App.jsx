@@ -7,45 +7,52 @@ import AlertPanel from './components/AlertPanel';
 import MetricChart from './components/MetricChart';
 
 const App = () => {
-    // 1. STATE MANAGEMENT
     const [agents, setAgents] = useState([]);
     const [alerts, setAlerts] = useState([]);
     const [selectedAgentId, setSelectedAgentId] = useState(null);
     const [lastSync, setLastSync] = useState(new Date());
 
-    // 2. DATA FETCHING LOGIC
     const fetchData = async () => {
         try {
-            // Fetch Agents list
             const agentsRes = await fetch('http://localhost:8080/api/agents');
             const agentsData = await agentsRes.json();
             
-            // For each agent, try to fetch its latest metrics to fill the table
             const agentsWithMetrics = await Promise.all(agentsData.map(async (agent) => {
                 const historyRes = await fetch(`http://localhost:8080/api/history?agentId=${agent.id}`);
                 const historyData = await historyRes.json();
                 const latest = historyData.length > 0 ? historyData[historyData.length - 1] : null;
                 
+                // Safely calculate metrics using the new API fields
+                let memPct = 0, diskPct = 0, cpuPct = 0;
+                
+                if (latest) {
+                    const totalMem = latest.totalMemory || 1;
+                    const totalDsk = latest.totalDisk || 1;
+                    
+                    memPct = Math.max(0, ((totalMem - latest.freeMemory) / totalMem) * 100);
+                    diskPct = Math.max(0, ((totalDsk - latest.freeDisk) / totalDsk) * 100);
+                    cpuPct = latest.cpuUsage * 100;
+                }
+                
                 return {
                     ...agent,
-                    idAgent: agent.id, // mapping backend 'id' to component 'idAgent'
+                    idAgent: agent.id,
                     triggerMetrics: latest ? {
-                        cpuUsage: latest.cpuUsage,
-                        memoryUsage: ((16000 - latest.freeMemory) / 16000) * 100, // example calc
-                        diskUsage: ((100000 - latest.freeDisk) / 100000) * 100
+                        cpuUsage: cpuPct,
+                        memoryUsage: memPct, 
+                        diskUsage: diskPct
                     } : null
                 };
             }));
             
             setAgents(agentsWithMetrics);
 
-            // Fetch Alerts
             const alertsRes = await fetch('http://localhost:8080/api/alerts');
             const alertsData = await alertsRes.json();
-            // Map backend alert fields to component props if necessary
+            
             const formattedAlerts = alertsData.map(a => ({
                 ...a,
-                alertId: a.timestamp + a.agentId, // unique key
+                alertId: a.timestamp + a.agentId, 
                 alertTimestamp: new Date(a.timestamp).getTime(),
                 level: a.message.includes("CRITICAL") ? "CRITICAL" : "WARNING"
             }));
@@ -57,7 +64,6 @@ const App = () => {
         }
     };
 
-    // 3. POLLING INTERVAL (2 seconds)
     useEffect(() => {
         fetchData();
         const interval = setInterval(fetchData, 2000);
@@ -65,20 +71,19 @@ const App = () => {
     }, []);
 
     return (
-        <div className="desktop">
+        <div className="desktop" style={mainContainer}>
             {/* --- TOP HEADER BAR --- */}
             <div className="window" style={{ marginBottom: '20px' }}>
-                <div className="window-header">LYNCHPIN_CENTRAL_COMMAND | V 1.0.4</div>
+                <div className="window-header">GUARDIANSOTG_CENTRAL_COMMAND | V 1.0.4</div>
                 <div className="window-content" style={{ display: 'flex', justifyContent: 'space-between', padding: '10px' }}>
                     <span>SYSTEM_STATUS: [ NOMINAL ]</span>
                     <span>LAST_SYNC: {lastSync.toLocaleTimeString()}</span>
-                    <span>USER: ADMIN_MAC</span>
+                    <span>USER: REX</span>
                 </div>
             </div>
 
             {/* --- MAIN LAYOUT GRID --- */}
             <div style={layoutGrid}>
-                
                 {/* LEFT COLUMN: Table & Alerts */}
                 <div style={leftCol}>
                     <section style={{ marginBottom: '20px' }}>
@@ -107,17 +112,24 @@ const App = () => {
                         </div>
                     )}
                 </div>
-
             </div>
         </div>
     );
 };
 
 // --- STYLES ---
+
+// Added wrapper to squeeze the content and create empty side margins
+const mainContainer = {
+    maxWidth: '1400px', 
+    margin: '0 auto',   
+    padding: '40px 5vw' 
+};
+
 const layoutGrid = {
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
-    gap: '20px',
+    gap: '30px',
     alignItems: 'start'
 };
 
@@ -128,7 +140,7 @@ const leftCol = {
 
 const rightCol = {
     position: 'sticky',
-    top: '20px'
+    top: '40px'
 };
 
 export default App;
