@@ -1,0 +1,54 @@
+:root {
+  --mac-white: #ffffff;
+  --mac-gray-light: #e0e0e0;
+  --mac-gray-dark: #808080;
+  --mac-black: #000000;
+  --mac-border: 1px solid #000000;
+  --mac-shadow: 2px 2px 0px #000000;
+}
+
+body {
+  background-color: var(--mac-gray-dark); /* Classic desktop gray */
+  font-family: "Geneva", "Chicago", "Monaco", monospace; /* Classic Mac fonts */
+  color: var(--mac-black);
+}
+.window {
+  background-color: var(--mac-white);
+  border: var(--mac-border);
+  box-shadow: var(--mac-shadow);
+  padding: 2px;
+  margin-bottom: 20px;
+}
+
+.window-header {
+  background-color: var(--mac-black);
+  color: var(--mac-white);
+  padding: 4px 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.window-content {
+  border-top: var(--mac-border);
+  padding: 15px;
+}
+
+.metric-bar-bg {
+  width: 100%;
+  height: 12px;
+  border: var(--mac-border);
+  background: var(--mac-white);
+  position: relative;
+}
+
+.metric-bar-fill {
+  height: 100%;
+  background: var(--mac-black); /* Solid black fill, no colors */
+}
+
+.status-indicator {
+  padding: 2px 8px;
+  border: var(--mac-border);
+  font-size: 0.8rem;
+}

@@ -46,7 +46,11 @@ public class Agent {
 
     public static void main(String[] args) {
         // L'ID est un int, et on pointe vers les ports 5000 et 5001 de ton CentralServer
-        Agent monAgent = new Agent(1, "PC-Production");
-        monAgent.start("127.0.0.1", 5000, 5001); 
+        int id = (args.length > 0) ? Integer.parseInt(args[0]) : 1;
+        String name = (args.length > 1) ? args[1] : "Agent-" + id;
+
+        System.out.println("Starting Agent: " + name + " (ID: " + id + ")");
+        Agent agent = new Agent(id, name);
+        agent.start("127.0.0.1", 5000, 5001); 
     }
 }

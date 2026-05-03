@@ -24,6 +24,7 @@
 
     <!-- 4. Modules: This tells Maven which sub-folders to look into -->
     <modules>
+        <module>monitoring-common</module>
         <module>monitoring-agent</module>
         <module>monitoring-server</module>
         <module>monitoring-ui</module>
