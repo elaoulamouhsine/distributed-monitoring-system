@@ -53,7 +53,7 @@ public class AgentsManager {
         long diskMo = metric.getFreeDisk() / (1024 * 1024);
         double cpuUsage = metric.getCpuUsage() * 100; 
 
-        System.out.println(String.format("📊 [Agent %d] Received metrics : CPU: %.2f%% | RAM Libre: %d Mo | Disque Libre: %d Mo", 
+        System.out.println(String.format("[Agent %d] Received metrics : CPU: %.2f%% | RAM Libre: %d Mo | Disque Libre: %d Mo", 
                            idAgent, cpuUsage, ramMo, diskMo));
     }
 
